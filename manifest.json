@@ -1,0 +1,73 @@
+{
+  "manifest_version": 3,
+  "name": "Willhaben Plus",
+  "version": "3.0.0",
+  "description": "Everything willhaben: full-screen layout, smart category filters across all result pages, Claude AI filter, driving time, listing grabber.",
+  "permissions": [
+    "storage",
+    "clipboardWrite",
+    "tabs",
+    "offscreen",
+    "geolocation"
+  ],
+  "host_permissions": [
+    "*://*.willhaben.at/*",
+    "*://imx.to/*",
+    "*://cache.willhaben.at/*",
+    "https://discord.com/api/webhooks/*",
+    "https://api.paste.gg/*",
+    "https://dpaste.com/*",
+    "https://nominatim.openstreetmap.org/*",
+    "https://router.project-osrm.org/*",
+    "https://api.anthropic.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Willhaben Plus",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.willhaben.at/*"
+      ],
+      "js": [
+        "ui.js"
+      ],
+      "css": [
+        "ui.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://*.willhaben.at/iad/*"
+      ],
+      "js": [
+        "content.js",
+        "drive.js",
+        "smart/data.js",
+        "smart/facets.js",
+        "smart/panel.js"
+      ],
+      "run_at": "document_idle",
+      "css": [
+        "drive.css",
+        "smart/panel.css"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

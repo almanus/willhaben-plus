@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Willhaben Plus</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- Icon sprite (stroke icons, 24×24 grid) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+      <symbol id="i-paste" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+      <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="app">
+
+    <!-- ── Header ─────────────────────────────────────────────── -->
+    <header id="header">
+      <svg class="brand-mark" viewBox="0 0 128 128" aria-hidden="true">
+        <path fill="#00a4e8" d="M34 8H94A26 26 0 0 1 120 34V74A26 26 0 0 1 94 100H60L38.5 118.6Q34 122 34 116V100A26 26 0 0 1 8 74V34A26 26 0 0 1 34 8Z"/>
+        <path fill="#fff" d="M58 26h12a3 3 0 0 1 3 3v16h16a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H73v16a3 3 0 0 1-3 3H58a3 3 0 0 1-3-3V63H39a3 3 0 0 1-3-3V48a3 3 0 0 1 3-3h16V29a3 3 0 0 1 3-3z"/>
+      </svg>
+      <div class="brand-text">
+        <span id="title">Willhaben Plus</span>
+        <span class="brand-sub">Werkzeuge für willhaben.at</span>
+      </div>
+      <button id="btn-grab" class="btn btn-primary btn-sm" title="Anzeige auf der aktuellen Seite erfassen">
+        <svg class="ico"><use href="#i-download"/></svg>Erfassen
+      </button>
+    </header>
+
+    <!-- ── Tabs ───────────────────────────────────────────────── -->
+    <nav id="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="grabber" role="tab" aria-selected="true">Anzeige</button>
+      <button class="tab-btn" data-tab="smart" role="tab" aria-selected="false">Smart-Filter</button>
+      <button class="tab-btn" data-tab="ui" role="tab" aria-selected="false">Ansicht</button>
+    </nav>
+
+    <!-- Status toast -->
+    <div id="status-bar" class="hidden" role="status"></div>
+
+    <main id="content">
+
+    <!-- ══ TAB: Anzeige (Grabber) ══════════════════════════════════ -->
+    <section id="tab-grabber" class="tab-panel">
+
+      <div id="empty-state" class="card empty">
+        <div class="empty-ico"><svg class="ico"><use href="#i-download"/></svg></div>
+        <p class="empty-title">Noch keine Anzeige erfasst</p>
+        <p class="empty-text">Öffne eine Anzeige auf willhaben und klicke auf <strong>Erfassen</strong> – oder nutze den Button direkt auf der Anzeigenseite.</p>
+      </div>
+
+      <div id="listing-panel" class="hidden">
+
+        <!-- Listing fields -->
+        <div class="card">
+          <div class="field">
+            <div class="field-label">Titel</div>
+            <div class="field-wrap">
+              <span id="f-title" class="field-text field-title"></span>
+              <button class="btn-icon btn-copy" data-field="title" title="Titel kopieren"><svg class="ico i-a"><use href="#i-copy"/></svg><svg class="ico i-b"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Preis</div>
+            <div class="field-wrap">
+              <span id="f-price" class="field-text field-price"></span>
+              <button class="btn-icon btn-copy" data-field="price" title="Preis kopieren"><svg class="ico i-a"><use href="#i-copy"/></svg><svg class="ico i-b"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <div class="field-label">Ort</div>
+              <div class="field-wrap">
+                <span id="f-location" class="field-text"></span>
+                <button class="btn-icon btn-copy" data-field="location" title="Ort kopieren"><svg class="ico i-a"><use href="#i-copy"/></svg><svg class="ico i-b"><use href="#i-check"/></svg></button>
+              </div>
+            </div>
+            <div class="field">
+              <div class="field-label">Verkäufer <span id="f-seller-type" class="badge hidden"></span></div>
+              <div class="field-wrap">
+                <span id="f-seller" class="field-text"></span>
+                <button class="btn-icon btn-copy" data-field="seller" title="Verkäufer kopieren"><svg class="ico i-a"><use href="#i-copy"/></svg><svg class="ico i-b"><use href="#i-check"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Beschreibung</div>
+            <div class="field-wrap field-wrap-top">
+              <textarea id="f-description" class="input textarea" readonly rows="4"></textarea>
+              <button class="btn-icon btn-copy" data-field="description" title="Beschreibung kopieren"><svg class="ico i-a"><use href="#i-copy"/></svg><svg class="ico i-b"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Link</div>
+            <div class="field-wrap">
+              <span id="f-url" class="field-text field-url"></span>
+              <button class="btn-icon btn-copy" data-field="url" title="Link kopieren"><svg class="ico i-a"><use href="#i-copy"/></svg><svg class="ico i-b"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
+          <button id="btn-copy-all" class="btn btn-secondary btn-block">
+            <svg class="ico"><use href="#i-copy"/></svg><span class="btn-label">Alles als Zusammenfassung kopieren</span>
+          </button>
+        </div>
+
+        <!-- Images -->
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Bilder</h2>
+            <span id="img-count" class="card-meta"></span>
+          </div>
+          <div id="img-navigator">
+            <div id="img-preview-wrap">
+              <img id="img-preview" alt="Vorschau">
+              <button id="btn-prev" class="nav-btn nav-prev" title="Vorheriges Bild"><svg class="ico"><use href="#i-left"/></svg></button>
+              <button id="btn-next" class="nav-btn nav-next" title="Nächstes Bild"><svg class="ico"><use href="#i-right"/></svg></button>
+              <span id="img-index-label"></span>
+            </div>
+          </div>
+          <button id="btn-copy-current-img" class="btn btn-primary btn-block">
+            <svg class="ico"><use href="#i-image"/></svg><span class="btn-label">Dieses Bild kopieren</span>
+          </button>
+          <div id="img-grid"></div>
+        </div>
+
+        <!-- Export -->
+        <details class="card collapsible">
+          <summary>
+            <h2 class="card-title">Teilen &amp; Export</h2>
+            <span class="card-meta">Discord, Paste</span>
+            <svg class="ico chevron"><use href="#i-down"/></svg>
+          </summary>
+          <div class="sub">
+            <label class="sub-label" for="discord-url">Discord-Webhook</label>
+            <div class="input-row">
+              <input type="password" id="discord-url" class="input" placeholder="https://discord.com/api/webhooks/…" autocomplete="off" spellcheck="false">
+              <button id="btn-toggle-wh" class="btn-icon btn-icon-boxed" title="URL anzeigen/verbergen"><svg class="ico"><use href="#i-eye"/></svg></button>
+            </div>
+            <button id="btn-discord" class="btn btn-secondary btn-block">
+              <svg class="ico"><use href="#i-send"/></svg><span class="btn-label">An Discord senden</span>
+            </button>
+          </div>
+          <div class="sub">
+            <label class="sub-label" for="paste-provider">Paste erstellen</label>
+            <select id="paste-provider" class="input select">
+              <option value="dpaste">dpaste.com</option>
+              <option value="pastegg">paste.gg</option>
+            </select>
+            <button id="btn-paste" class="btn btn-secondary btn-block">
+              <svg class="ico"><use href="#i-paste"/></svg><span class="btn-label">Paste erstellen &amp; öffnen</span>
+            </button>
+          </div>
+        </details>
+
+      </div><!-- /listing-panel -->
+    </section>
+
+    <!-- ══ TAB: Smart-Filter ═══════════════════════════════════════ -->
+    <section id="tab-smart" class="tab-panel hidden">
+
+      <div class="callout">
+        <svg class="ico"><use href="#i-info"/></svg>
+        <p>Das Filter-Panel erscheint direkt auf willhaben-Suchseiten und passt seine Filter automatisch an die Kategorie an – z.&nbsp;B. Modell &amp; Speicher bei Grafikkarten.</p>
+      </div>
+
+      <div class="card">
+        <label class="toggle toggle-main">
+          <span class="toggle-text"><strong>Smart-Filter aktiv</strong><small>Panel auf Suchergebnisseiten anzeigen</small></span>
+          <input type="checkbox" id="smart-enabled"><i></i>
+        </label>
+        <div id="smart-options">
+          <label class="toggle">
+            <span class="toggle-text">Automatisch scannen<small>Weitere Ergebnisseiten beim Öffnen im Hintergrund laden</small></span>
+            <input type="checkbox" id="smart-autoScan"><i></i>
+          </label>
+          <div class="field field-spaced">
+            <div class="field-label">Seiten scannen</div>
+            <div class="seg" id="smart-pages">
+              <button data-val="1">1</button><button data-val="3">3</button><button data-val="5">5</button><button data-val="10">10</button>
+            </div>
+            <p class="hint" id="smart-pages-hint"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head card-head-ico">
+          <span class="head-ico"><svg class="ico"><use href="#i-spark"/></svg></span>
+          <div>
+            <h2 class="card-title">KI-Filter (Claude)</h2>
+            <p class="card-sub">Freitext-Filter wie „nur mit Rechnung, unbeschädigt“ – Modell: Claude Haiku 5.5</p>
+          </div>
+        </div>
+
+        <!-- No key stored -->
+        <div id="ai-key-empty">
+          <label class="sub-label" for="ai-key-input">Anthropic API-Schlüssel</label>
+          <div class="input-row">
+            <input type="password" id="ai-key-input" class="input" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+            <button id="ai-key-save" class="btn btn-primary">Speichern</button>
+          </div>
+        </div>
+
+        <!-- Key stored -->
+        <div id="ai-key-saved" class="key-saved hidden">
+          <svg class="ico"><use href="#i-key"/></svg>
+          <span>Schlüssel gespeichert <span id="ai-key-mask" class="mono"></span></span>
+          <button id="ai-key-remove" class="btn-icon btn-icon-danger" title="Schlüssel entfernen" aria-label="Schlüssel entfernen"><svg class="ico"><use href="#i-trash"/></svg></button>
+        </div>
+
+        <div class="ai-actions">
+          <button id="ai-test" class="btn btn-secondary btn-sm">Schlüssel testen</button>
+          <a id="ai-key-link" class="link" href="https://platform.claude.com/settings/keys">Schlüssel erstellen<svg class="ico"><use href="#i-ext"/></svg></a>
+        </div>
+        <p id="ai-test-result" class="result hidden"></p>
+
+        <label class="toggle">
+          <span class="toggle-text">Volltexte laden<small>Genauer, aber langsamer: lädt die komplette Beschreibung jeder Anzeige</small></span>
+          <input type="checkbox" id="ai-deep"><i></i>
+        </label>
+        <p class="hint">Kosten: ca. 1–2 Cent pro 1000 Anzeigen. Der Schlüssel bleibt nur auf diesem Gerät gespeichert und wird nicht synchronisiert.</p>
+      </div>
+    </section>
+
+    <!-- ══ TAB: Ansicht ════════════════════════════════════════════ -->
+    <section id="tab-ui" class="tab-panel hidden">
+      <div class="card">
+        <label class="toggle toggle-main">
+          <span class="toggle-text"><strong>Neues Layout</strong><small>Vollbild, größere Bilder, Raster wie bei Vinted</small></span>
+          <input type="checkbox" id="ui-enabled"><i></i>
+        </label>
+        <div id="ui-options">
+          <div class="field field-spaced">
+            <div class="field-label">Maximale Breite</div>
+            <div class="seg" data-key="maxWidth">
+              <button data-val="full">Voll</button><button data-val="1920">1920</button><button data-val="1600">1600</button><button data-val="1440">1440</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Kartengröße <span class="label-hint">Raster &amp; Liste</span></div>
+            <div class="seg" data-key="cardSize">
+              <button data-val="S">Klein</button><button data-val="M">Mittel</button><button data-val="L">Groß</button>
+            </div>
+          </div>
+          <label class="toggle">
+            <span class="toggle-text">HD-Bilder<small>Originale (900px) statt Vorschaubilder (300px)</small></span>
+            <input type="checkbox" id="ui-hdImages"><i></i>
+          </label>
+          <label class="toggle">
+            <span class="toggle-text">Große Galerie<small>Höhere Bildergalerie auf Anzeigen</small></span>
+            <input type="checkbox" id="ui-bigGallery"><i></i>
+          </label>
+          <label class="toggle">
+            <span class="toggle-text">Werbeflächen ausblenden<small>Leere Werbespalte rechts &amp; Werbe-Slots</small></span>
+            <input type="checkbox" id="ui-hideAds"><i></i>
+          </label>
+          <p class="hint">Tipp: Das Raster-Symbol über den Ergebnissen schaltet auf die Kachelansicht.</p>
+        </div>
+      </div>
+
+      <div class="card" id="drive-section">
+        <label class="toggle toggle-main">
+          <span class="toggle-text"><strong>Fahrzeit anzeigen</strong><small>Autofahrt zum Inserat, unter der Adresse</small></span>
+          <input type="checkbox" id="drive-enabled"><i></i>
+        </label>
+        <div id="drive-options">
+          <label class="toggle">
+            <span class="toggle-text">Auf Ergebniskarten anzeigen<small>Fahrzeit bei jeder Anzeige in der Suche (auch im Smart-Filter)</small></span>
+            <input type="checkbox" id="drive-cards"><i></i>
+          </label>
+          <div class="field field-spaced">
+            <div class="field-label">Startpunkt</div>
+            <div class="seg" id="drive-mode">
+              <button data-val="auto">Aktueller Standort</button><button data-val="manual">Fester Ort</button>
+            </div>
+          </div>
+          <div id="drive-auto">
+            <div class="drive-status" id="drive-pos">Noch kein Standort ermittelt</div>
+            <button id="drive-locate" class="btn btn-secondary btn-block"><svg class="ico"><use href="#i-locate"/></svg><span class="btn-label">Standort jetzt ermitteln</span></button>
+          </div>
+          <div id="drive-manual" class="hidden">
+            <div class="input-row">
+              <input id="drive-addr" type="text" class="input" placeholder="z. B. 1070 Wien oder Hauptplatz 1, Graz">
+              <button id="drive-save" class="btn btn-primary">Speichern</button>
+            </div>
+            <div class="drive-status" id="drive-manual-status"></div>
+          </div>
+          <p class="hint">Berechnet mit OpenStreetMap (ohne Verkehr). Ein Klick auf die Fahrzeit öffnet die Route in Google Maps.</p>
+        </div>
+      </div>
+    </section>
+
+    </main>
+  </div><!-- /app -->
+
+  <script src="popup.js"></script>
+</body>
+</html>

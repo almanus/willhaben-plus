@@ -1,0 +1,154 @@
+/* Willhaben Plus — UI layer
+   Everything is gated behind html.whp-on so the popup toggle turns it off.
+   Hooks: data-whp="…" attributes set by ui.js, plus willhaben's data-testids. */
+
+html.whp-on {
+  --whp-pad: 32px;
+  --whp-gap: 18px;
+  --whp-radius: 10px;
+  --whp-gal-h: clamp(466px, calc(100vh - 300px), 900px);
+}
+@media (max-width: 1100px) { html.whp-on { --whp-pad: 16px; } }
+
+/* ── Page skeleton: drop the fixed 970px column ─────────────────────────── */
+
+html.whp-on [data-whp="outer"] {
+  grid-template-columns: minmax(0, 1fr) 300px !important;
+  grid-template-areas: "columnLeft columnRight" !important;
+}
+html.whp-on.whp-noads [data-whp="outer"] {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-areas: "columnLeft" !important;
+}
+html.whp-on.whp-noads [data-whp="right"] { display: none !important; }
+
+html.whp-on [data-whp="left"] { width: auto !important; max-width: none !important; min-width: 0 !important; }
+
+html.whp-on [data-whp="inner"] {
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: var(--whp-maxw, none) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: var(--whp-pad) !important;
+  padding-right: var(--whp-pad) !important;
+  box-sizing: border-box !important;
+}
+
+/* Sticky bars that slide in on scroll (search: "sticky-header",
+   listing: "sticky-ad-header") — both are capped at 970px */
+html.whp-on [data-testid="sticky-header"],
+html.whp-on [data-testid="sticky-ad-header"] {
+  max-width: none !important;
+  width: 100% !important;
+  right: 0 !important;
+}
+html.whp-on [data-testid="sticky-header"] > div,
+html.whp-on [data-testid="sticky-ad-header"] > div {
+  width: 100% !important;
+  max-width: var(--whp-maxw, none) !important;
+  margin: 0 auto !important;
+  padding-left: var(--whp-pad) !important;
+  padding-right: var(--whp-pad) !important;
+  box-sizing: border-box !important;
+}
+html.whp-on [data-testid="sticky-ad-header"] > div > div { width: 100% !important; }
+
+/* Inline ad slots (usually empty with an ad blocker → just leave gaps) */
+html.whp-on.whp-noads [data-whp="ad"],
+html.whp-on.whp-noads [id^="apn-"] { display: none !important; }
+
+/* ── Search results: shared ────────────────────────────────────────────── */
+
+html.whp-on [data-whp="results"] { width: 100% !important; max-width: none !important; }
+html.whp-on [data-whp="results"] > [data-whp="card"],
+html.whp-on [data-whp="card-wrap"] { width: auto !important; max-width: none !important; }
+
+html.whp-on [data-whp="card-img"] { overflow: hidden; border-radius: 8px; }
+html.whp-on [data-whp="card-img"] > div { width: 100% !important; height: 100% !important; }
+html.whp-on [data-whp="card-img"] img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  transition: transform .25s ease;
+}
+html.whp-on [data-whp="card-link"]:hover [data-whp="card-img"] img { transform: scale(1.035); }
+
+/* ── Grid view (willhaben's "Tabellenansicht"): Vinted-style grid ─────── */
+
+html.whp-on [data-whp="results"][data-whp-view="grid"] {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(var(--whp-card, 240px), 1fr)) !important;
+  gap: 26px var(--whp-gap) !important;
+  align-items: start;
+}
+html.whp-on [data-whp-view="grid"] > [data-whp="full"] { grid-column: 1 / -1; width: 100% !important; }
+html.whp-on [data-whp-view="grid"] > [data-whp="card"] { margin: 0 !important; padding: 0 !important; min-width: 0; }
+html.whp-on [data-whp-view="grid"] [data-whp="card-wrap"] { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+html.whp-on [data-whp-view="grid"] [data-whp="card-link"] {
+  width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box;
+}
+html.whp-on [data-whp-view="grid"] [data-whp="card-img"] {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 4 / 5;
+  flex: 0 0 auto !important;
+}
+html.whp-on [data-whp-view="grid"] [data-whp="card-link"] > div:not([data-whp="card-img"]) {
+  width: 100% !important;
+  max-width: none !important;
+}
+html.whp-on [data-whp-view="grid"] [data-whp="card-link"] h3 { font-size: 15px !important; margin-top: 8px !important; }
+html.whp-on [data-whp-view="grid"] [data-testid^="search-result-entry-price-"] { font-size: 17px !important; }
+
+/* ── List view: bigger thumbnails, text uses the freed width ─────────── */
+
+html.whp-on [data-whp="results"][data-whp-view="list"] > [data-whp="card"] { width: 100% !important; }
+html.whp-on [data-whp-view="list"] [data-whp="card-link"] {
+  width: 100% !important;
+  height: auto !important;
+  gap: 20px;
+  align-items: flex-start;
+}
+html.whp-on [data-whp-view="list"] [data-whp="card-img"] {
+  width: var(--whp-listimg, 300px) !important;
+  height: auto !important;
+  aspect-ratio: 4 / 3;
+  flex: 0 0 auto !important;
+}
+html.whp-on [data-whp-view="list"] [data-whp="card-link"] > div:not([data-whp="card-img"]) {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+html.whp-on [data-whp-view="list"] [data-whp="card-link"] h3 { font-size: 18px !important; }
+html.whp-on [data-whp-view="list"] [data-testid^="search-result-entry-price-"] { font-size: 20px !important; }
+/* let the description teaser breathe instead of 2 clipped lines */
+html.whp-on [data-whp-view="list"] [data-whp="card-link"] span[class] {
+  -webkit-line-clamp: 4 !important;
+}
+
+/* ── Listing page: taller gallery ───────────────────────────────────── */
+
+html.whp-on.whp-gallery [data-testid="gallery-carousel"],
+html.whp-on.whp-gallery [data-testid="gallery-carousel"] .flickity-viewport,
+html.whp-on.whp-gallery [data-testid="gallery-carousel"] [data-testid^="carousel-cell-image-"],
+html.whp-on.whp-gallery [data-testid="gallery-carousel"] [data-testid^="carousel-cell-image-"] > button {
+  height: var(--whp-gal-h) !important;
+}
+html.whp-on.whp-gallery [data-testid="gallery-carousel"] img[data-testid^="image-"] {
+  height: 100% !important;
+  width: auto !important;
+  max-width: 100% !important;
+  object-fit: contain !important;
+}
+html.whp-on.whp-gallery [data-testid="gallery-thumbnail-wrapper"] img { border-radius: 4px; }
+
+/* keep long descriptions readable on wide screens */
+html.whp-on [data-testid="ad-description-Beschreibung"] { max-width: 110ch; }
