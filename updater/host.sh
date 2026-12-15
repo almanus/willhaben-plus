@@ -33,8 +33,16 @@ main() {
     ping) send "{\"ok\":true,\"mode\":\"$mode\",\"dir\":$(json_str "$DIR")}" ;;
     update)
       if [ "$mode" = git ]; then
-        local out
+        local out before
+        before=$(git -C "$DIR" rev-parse HEAD)
         out=$(git -C "$DIR" pull --ff-only 2>&1) || fail "git pull: $out"
+        # Source checkout with a build step (almanus): install changed deps and rebuild.
+        if [ -f "$DIR/package.json" ] && grep -q '"build"' "$DIR/package.json"; then
+          if ! git -C "$DIR" diff --quiet "$before" HEAD -- package.json package-lock.json; then
+            out=$(cd "$DIR" && npm install --no-audit --no-fund 2>&1) || fail "npm install: $(printf '%s' "$out" | tail -5)"
+          fi
+          out=$(cd "$DIR" && npm run build 2>&1) || fail "build: $(printf '%s' "$out" | tail -5)"
+        fi
         send '{"ok":true,"mode":"git"}'
         return
       fi

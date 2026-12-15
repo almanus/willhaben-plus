@@ -46,7 +46,7 @@ The popup shows your version and an **Update available** banner when a newer rel
 For **one-click and automatic updates**, double-click **`Auto-Update installieren.command`** in the
 extension folder once (if macOS blocks it: right-click → Open), then reload the extension in
 `chrome://extensions`. It registers a small helper (`updater/host.sh`) with Chrome, Brave, Edge,
-Arc, Vivaldi, Chromium and Opera. After that, new releases install themselves (toggle
+Arc, Vivaldi, Chromium, Opera and Thorium. After that, new releases install themselves (toggle
 *Auto-Update* in the popup footer), or click **Jetzt aktualisieren** in the banner. The helper only
 downloads this repo's own release zip (or runs `git pull` in a git checkout), copies it over the
 extension folder and reloads the extension. Don't move the folder afterwards, or run the script
