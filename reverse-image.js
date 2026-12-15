@@ -68,6 +68,54 @@
     setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 2200);
   }
 
+  // Tell the background which country site you use, for "Bild auf … suchen" on other sites.
+  try { chrome.runtime.sendMessage({ plusSiteHost: location.hostname }).catch?.(() => {}); } catch {}
+
+  // ── "Bild auf … suchen": feed an image from another site into this site's own Bildersuche ──
+  const SITES = [
+    { host: /(^|\.)willhaben\.at$/, open: 'button[aria-label="Bildersuche"]', submit: '[data-testid="image-upload-btn"]' },
+    { host: /(^|\.)vinted\./, open: '[data-testid="search-by-image-button"]', submit: null },
+  ];
+  const site = SITES.find((x) => x.host.test(location.hostname));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const visible = (el) => !!(el && (el.offsetParent || el.getClientRects().length));
+  async function waitFor(fn, ms = 10000) {
+    for (const end = Date.now() + ms; Date.now() < end; await sleep(150)) { const v = fn(); if (v) return v; }
+    return null;
+  }
+  async function runImageSearch(dataUrl) {
+    const blob = await (await fetch(dataUrl)).blob();
+    const file = new File([blob], 'bild.jpg', { type: blob.type || 'image/jpeg' });
+    const openBtn = await waitFor(() => [...document.querySelectorAll(site.open)].find(visible));
+    if (!openBtn) throw new Error('Bildersuche-Knopf nicht gefunden');
+    openBtn.click();
+    const input = await waitFor(() => [...document.querySelectorAll('input[type=file]')].find((i) => !i.accept || /image/.test(i.accept)));
+    if (!input) throw new Error(location.pathname.includes('register') || location.pathname.includes('login') ? 'bitte zuerst einloggen' : 'Upload-Feld nicht gefunden');
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    // Some versions need an extra "search" click once the preview is there.
+    const btn = await waitFor(() => {
+      const sel = site.submit && document.querySelector(site.submit);
+      if (sel && !sel.disabled) return sel;
+      const dlg = input.closest('[role=dialog],[aria-modal=true]') || document;
+      return [...dlg.querySelectorAll('button')].find((b) => visible(b) && !b.disabled && /^(jetzt )?suchen$|^search$/i.test(b.textContent.trim()));
+    }, 4000);
+    if (btn) btn.click();
+  }
+  if (site) {
+    chrome.runtime.sendMessage({ plusImgSearch: 'take' }).then((r) => {
+      if (!r || !r.dataUrl) return;
+      toast('Bildersuche wird gestartet …');
+      runImageSearch(r.dataUrl).catch((e) => {
+        toast(`Bildersuche fehlgeschlagen: ${e.message}`);
+        chrome.runtime.sendMessage({ plusImgSearch: 'failed', reason: e.message }).catch(() => {});
+      });
+    }).catch(() => {});
+  }
+
   chrome.runtime.onMessage.addListener((msg, _s, send) => {
     if (!msg || !msg.plusRevImg) return;
     if (msg.plusRevImg === 'get') send({ url: last });

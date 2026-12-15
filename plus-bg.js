@@ -15,6 +15,36 @@
     { id: 'tineye', title: 'TinEye', url: (u) => `https://tineye.com/search?url=${encodeURIComponent(u)}` },
   ];
   const MENU = 'plus-revimg';
+  // "Search this image on <site>" on every image on every site: the image is fetched here and
+  // handed to the site's own "Bildersuche" in a new tab (reverse-image.js does the upload there).
+  const SITE_MENU = 'plus-sitesearch';
+  const SITE = /vinted/i.test(manifest.name)
+    ? { label: 'Vinted', fallback: 'www.vinted.at', match: /(^|\.)vinted\.[a-z.]+$/, path: '/' }
+    : { label: 'willhaben', fallback: 'www.willhaben.at', match: /(^|\.)willhaben\.at$/, path: '/iad/kaufen-und-verkaufen' };
+  const lensOnSite = (img, host) =>
+    `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(img)}&q=${encodeURIComponent(`site:${host.replace(/^www\./, '')}`)}`;
+  const pending = new Map(); // tabId -> { dataUrl, at }
+
+  // Fetch the image and re-encode it as JPEG (sites reject webp/avif uploads).
+  async function imageAsJpegDataUrl(src) {
+    const res = await fetch(src, { credentials: 'omit' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    let blob = await res.blob();
+    try {
+      const bmp = await createImageBitmap(blob);
+      const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const c = new OffscreenCanvas(Math.round(bmp.width * scale), Math.round(bmp.height * scale));
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(bmp, 0, 0, c.width, c.height);
+      blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
+    } catch { /* keep the original bytes */ }
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return `data:${blob.type || 'image/jpeg'};base64,${btoa(bin)}`;
+  }
   const pages = [...new Set((manifest.content_scripts || [])
     .filter((c) => (c.js || []).includes('reverse-image.js'))
     .flatMap((c) => c.matches))];
@@ -26,10 +56,34 @@
       for (const e of ENGINES) chrome.contextMenus.create({ ...base, id: `${MENU}:${e.id}`, parentId: MENU, title: e.title });
       chrome.contextMenus.create({ ...base, id: `${MENU}:sep`, parentId: MENU, type: 'separator' });
       chrome.contextMenus.create({ ...base, id: `${MENU}:all`, parentId: MENU, title: 'Alle Suchmaschinen öffnen' });
+      chrome.contextMenus.create({ id: SITE_MENU, title: `Bild auf ${SITE.label} suchen`, contexts: ['image'] });
     });
   }
 
   chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+    if (info.menuItemId === SITE_MENU) {
+      // Ask first (must happen right away, while the click still counts as a user gesture).
+      let granted = false;
+      try { granted = await chrome.permissions.request({ origins: ['<all_urls>'] }); } catch {}
+      const img = info.srcUrl || '';
+      if (!/^https?:/i.test(img)) {
+        chrome.notifications?.create({ type: 'basic', iconUrl: manifest.icons[Object.keys(manifest.icons).pop()],
+          title: manifest.name, message: 'Dieses Bild hat keine öffentliche Adresse und kann nicht gesucht werden.' });
+        return;
+      }
+      const host = (await chrome.storage.local.get('plusSiteHost')).plusSiteHost || SITE.fallback;
+      const at = { index: tab ? tab.index + 1 : undefined, openerTabId: tab?.id };
+      let dataUrl = null;
+      if (granted) { try { dataUrl = await imageAsJpegDataUrl(img); } catch (e) { console.warn('[plus] image fetch failed', e); } }
+      if (!dataUrl) { // no permission or the image can't be fetched: Google Lens limited to the site
+        chrome.tabs.create({ url: lensOnSite(img, host), ...at });
+        return;
+      }
+      const t = await chrome.tabs.create({ url: `https://${host}${SITE.path}`, ...at });
+      pending.set(t.id, { dataUrl, at: Date.now() });
+      await chrome.storage.session?.set({ [`plusImg:${t.id}`]: dataUrl }).catch(() => {});
+      return;
+    }
     if (!String(info.menuItemId).startsWith(`${MENU}:`) || !tab) return;
     const which = String(info.menuItemId).slice(MENU.length + 1);
     const opts = { frameId: info.frameId || 0 };
@@ -131,6 +185,26 @@
   });
 
   chrome.runtime.onMessage.addListener((msg, _sender, send) => {
+    if (msg && msg.plusSiteHost && SITE.match.test(msg.plusSiteHost)) {
+      chrome.storage.local.set({ plusSiteHost: msg.plusSiteHost });
+      return;
+    }
+    if (msg && msg.plusImgSearch === 'take' && _sender.tab) { // the new site tab picks up its image once
+      const id = _sender.tab.id, key = `plusImg:${id}`;
+      (async () => {
+        let d = pending.get(id)?.dataUrl;
+        if (!d && chrome.storage.session) d = (await chrome.storage.session.get(key))[key];
+        pending.delete(id);
+        chrome.storage.session?.remove(key).catch(() => {});
+        return { dataUrl: d || null };
+      })().then(send);
+      return true;
+    }
+    if (msg && msg.plusImgSearch === 'failed') {
+      chrome.notifications?.create({ type: 'basic', iconUrl: manifest.icons[Object.keys(manifest.icons).pop()],
+        title: manifest.name, message: `Die ${SITE.label}-Bildersuche konnte nicht gestartet werden (${msg.reason || 'unbekannt'}).` });
+      return;
+    }
     if (!msg || !msg.plusUpdate) return;
     (async () => {
       switch (msg.plusUpdate) {

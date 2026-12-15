@@ -45,7 +45,7 @@
           ? `<button data-a="apply">${busy ? 'Wird aktualisiert …' : 'Jetzt aktualisieren'}</button>`
           : `<a class="btn" href="${esc(s.zipUrl || s.page)}" target="_blank">Herunterladen</a>`) +
         `<a class="btn" style="background:none;color:var(--plus-accent,#007782)" href="${esc(s.page)}" target="_blank">Details</a></div>` +
-        (s.helper ? '' : '<div class="hint">Für Ein-Klick- und Auto-Updates einmalig <b>Auto-Update installieren.command</b> im Erweiterungsordner doppelklicken.</div>') +
+        (s.helper ? '' : '<div class="hint">Für Ein-Klick- und Auto-Updates einmalig im Erweiterungsordner <b>Auto-Update installieren.command</b> (Mac) bzw. <b>Install Auto-Update (Windows).bat</b> doppelklicken.</div>') +
         (s.updateError ? `<div class="hint">Fehler: ${esc(s.updateError)}</div>` : '');
     }
     const checked = s.checkedAt ? new Date(s.checkedAt).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' }) : '–';
