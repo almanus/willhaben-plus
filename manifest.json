@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Willhaben Plus",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Everything willhaben: full-screen layout, smart category filters across all result pages, Claude AI filter, driving time, listing grabber, right-click reverse image search, auto-updates from GitHub.",
   "homepage_url": "https://github.com/almanus/willhaben-plus",
   "permissions": [
@@ -12,8 +12,7 @@
     "geolocation",
     "alarms",
     "notifications",
-    "contextMenus",
-    "nativeMessaging"
+    "contextMenus"
   ],
   "host_permissions": [
     "*://*.willhaben.at/*",

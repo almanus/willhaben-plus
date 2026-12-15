@@ -22,8 +22,7 @@ The UI is in German.
 - **Search any image on willhaben:** right-click an image on *any* website (e.g. a QC gallery) → *Bild auf willhaben suchen*. The extension opens willhaben and puts the image into willhaben's own *Bildersuche* for you. The first time, Chrome asks to let the extension read images on all sites (needed to download the picture); if you decline, it falls back to Google Lens limited to willhaben.
 - **Reverse image search:** right-click any photo and pick *Bild-Rückwärtssuche* → Google Lens,
   Bing, Yandex, TinEye, or all at once. Works even where the photo sits under an overlay or link.
-- **Update check:** the extension checks this repo's latest GitHub release on browser start, every
-  6 hours and whenever you open the popup, and shows a banner when a newer version is out.
+- **Update check:** a banner when a newer GitHub release is out; after you unzip it the extension reloads itself.
 
 ## Install
 
@@ -41,18 +40,12 @@ Clone this repo and load the folder with **Load unpacked**. There is no build st
 
 ## Updates
 
-The popup shows your version and an **Update available** banner when a newer release exists.
-
-For **one-click and automatic updates**, double-click **`Auto-Update installieren.command`** in the
-extension folder once (if macOS blocks it: right-click → Open), then reload the extension in
-`chrome://extensions`. It registers a small helper (`updater/host.sh`) with Chrome, Brave, Edge,
-Arc, Vivaldi, Chromium, Opera and Thorium. After that, new releases install themselves (toggle
-*Auto-Update* in the popup footer), or click **Jetzt aktualisieren** in the banner. The helper only
-downloads this repo's own release zip (or runs `git pull` in a git checkout), copies it over the
-extension folder and reloads the extension. Don't move the folder afterwards, or run the script
-again. To remove it: `"./Auto-Update installieren.command" --uninstall`.
-
-On **Windows**, double-click **`Install Auto-Update (Windows).bat`** instead (no admin rights needed; it registers the helper for Chrome, Edge, Brave and Chromium). To remove it: run that file with `-Uninstall`. On Linux, download the new zip and replace the folder by hand.
+The extension checks this repo's latest GitHub release on browser start, every 6 hours and when
+you open the popup. When there is a new version, the popup shows a banner (and you get a
+notification once): download the zip, unzip it and copy the files over the extension folder.
+The extension notices the new files and reloads itself, so there's no need to visit
+`chrome://extensions`. (Chrome only installs updates fully automatically for Chrome Web Store
+extensions; extensions loaded with *Load unpacked* can't replace their own files.)
 
 ## Privacy
 
@@ -85,7 +78,6 @@ rules.
 | `background.js`, `offscreen.*` | Service worker and helper page |
 | `reverse-image.js`, `plus-bg.js` | Reverse image search; update check and auto-update |
 | `update-banner.js` | Update banner and version footer in the popup |
-| `updater/`, `Auto-Update installieren.command`, `Install Auto-Update (Windows).bat` | Optional auto-update helper and its installers (macOS, Windows) |
 | `smart/` | Smart-filter panel, facet logic, category data |
 | `lib/anthropic-sdk.mjs` | Anthropic SDK (bundled) |
 | `willhaben-filter.user.js` | Older standalone userscript version |

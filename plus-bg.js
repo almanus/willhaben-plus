@@ -1,7 +1,8 @@
 // Plus — shared service-worker add-ons for Vinted Plus and Willhaben Plus:
-//   1. Right-click "Bild-Rückwärtssuche" (reverse image search) menu.
-//   2. Update check against the GitHub release, with one-click / automatic update through the
-//      optional native helper (updater/host.sh, installed by "Auto-Update installieren.command").
+//   1. Right-click menus: "Bild-Rückwärtssuche" (Lens, Bing, Yandex, TinEye) on this site, and
+//      "Bild auf … suchen" on any image anywhere (uses the site's own Bildersuche).
+//   2. Update check against the GitHub release: prompt to download, then reload itself as soon
+//      as the new files are in the extension folder.
 // Works both via importScripts() (classic worker) and import (module worker). The repository is
 // read from manifest.homepage_url, so this file is identical in both extensions.
 (() => {
@@ -99,13 +100,17 @@
   });
 
   // ── 2. Updates ─────────────────────────────────────────────────────────────
+  // Unpacked extensions can't replace their own files and Chrome only auto-updates Web Store
+  // installs. So: check the GitHub release, prompt the user (popup banner + notification) to
+  // download it, and as soon as the new files are on disk, reload ourselves automatically
+  // (an unpacked extension reads its files straight from the folder).
   const [, OWNER, REPO] = (manifest.homepage_url || '').match(/github\.com\/([^/]+)\/([^/#?]+)/) || [];
-  const HOST = OWNER && `com.${OWNER}.${REPO}`.toLowerCase().replace(/[^a-z0-9_.]/g, '_');
   const ALARM = 'plus-update-check';
-  const KEY = 'plusUpdate'; // chrome.storage.local: { latest, notes, page, zipUrl, checkedAt, error, notified, justUpdated }
-  const AUTO = 'plusAutoUpdate'; // chrome.storage.local, default true
+  const DISK_ALARM = 'plus-disk-check';
+  const KEY = 'plusUpdate'; // chrome.storage.local: { latest, notes, page, zipUrl, checkedAt, error, notified, snoozed, justUpdated }
 
   const newer = (a, b) => { // is version a > b ?
+    if (!a || !b) return false;
     const pa = String(a).replace(/^v/, '').split('.').map(Number), pb = String(b).replace(/^v/, '').split('.').map(Number);
     for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
       const d = (pa[i] || 0) - (pb[i] || 0);
@@ -116,26 +121,32 @@
 
   const getState = async () => (await chrome.storage.local.get(KEY))[KEY] || {};
   const setState = async (patch) => { const s = { ...(await getState()), ...patch }; await chrome.storage.local.set({ [KEY]: s }); return s; };
-  const autoOn = async () => (await chrome.storage.local.get(AUTO))[AUTO] !== false;
 
-  function native(msg) {
-    return new Promise((resolve) => {
-      if (!HOST || !chrome.runtime.sendNativeMessage) return resolve({ ok: false, error: 'unsupported' });
-      try {
-        chrome.runtime.sendNativeMessage(HOST, msg, (r) => {
-          resolve(chrome.runtime.lastError ? { ok: false, error: chrome.runtime.lastError.message, missing: true } : (r || { ok: false, error: 'Keine Antwort' }));
-        });
-      } catch (e) { resolve({ ok: false, error: String(e.message || e), missing: true }); }
-    });
+  /** Version of the manifest.json currently on disk (differs from the running one after unzipping). */
+  async function diskVersion() {
+    try {
+      const r = await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' });
+      return (await r.json()).version;
+    } catch { return null; }
+  }
+
+  /** New files on disk? Reload into them. Returns true if a reload was started. */
+  async function reloadIfFilesChanged() {
+    const v = await diskVersion();
+    if (!v || v === manifest.version) return false;
+    await setState({ justUpdated: { from: manifest.version, to: v } });
+    setTimeout(() => chrome.runtime.reload(), 200);
+    return true;
   }
 
   async function check() {
+    if (await reloadIfFilesChanged()) return getState();
     if (!OWNER) return setState({ error: 'Kein GitHub-Repository im Manifest' });
     try {
       const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
       if (!r.ok) throw new Error(`GitHub HTTP ${r.status}`);
       const rel = await r.json();
-      const zip = (rel.assets || []).find((a) => /\.zip$/i.test(a.name));
+      const zip = (rel.assets || []).find((a) => /\.zip$/i.test(a.name) && !/firefox/i.test(a.name));
       const s = await setState({
         latest: String(rel.tag_name || '').replace(/^v/, ''),
         notes: rel.body || '',
@@ -144,44 +155,30 @@
         checkedAt: Date.now(),
         error: null,
       });
-      if (newer(s.latest, manifest.version)) await onUpdateAvailable(s);
+      const available = newer(s.latest, manifest.version);
+      // While an update is pending, look for the new files every minute so we reload right after unzipping.
+      if (available) chrome.alarms.create(DISK_ALARM, { periodInMinutes: 1 });
+      else chrome.alarms.clear(DISK_ALARM);
+      if (available && s.notified !== s.latest && !(s.snoozed > Date.now()) && chrome.notifications) {
+        await setState({ notified: s.latest });
+        chrome.notifications.create('plus-update', {
+          type: 'basic',
+          iconUrl: manifest.icons[Object.keys(manifest.icons).pop()],
+          title: `${manifest.name} ${s.latest} ist verfügbar`,
+          message: `Du hast ${manifest.version}. Klicke hier für das Update.`,
+          priority: 1,
+        });
+      }
       return s;
     } catch (e) {
       return setState({ checkedAt: Date.now(), error: String(e.message || e) });
     }
   }
 
-  async function onUpdateAvailable(s) {
-    if (await autoOn()) {
-      const ping = await native({ action: 'ping' });
-      if (ping.ok) { const r = await apply(); if (r.ok) return; }
-    }
-    if (s.notified !== s.latest && chrome.notifications) {
-      await setState({ notified: s.latest });
-      chrome.notifications.create('plus-update', {
-        type: 'basic',
-        iconUrl: manifest.icons[Object.keys(manifest.icons).pop()],
-        title: `${manifest.name} ${s.latest} ist verfügbar`,
-        message: `Du hast ${manifest.version}. Klicke hier, um zu aktualisieren.`,
-        priority: 1,
-      });
-    }
-  }
-
-  async function apply() {
-    const s = await getState();
-    if (!newer(s.latest, manifest.version)) return { ok: false, error: 'Bereits aktuell' };
-    const r = await native({ action: 'update', zipUrl: s.zipUrl, version: s.latest });
-    if (!r.ok) return r;
-    await setState({ justUpdated: { from: manifest.version, to: s.latest } });
-    setTimeout(() => chrome.runtime.reload(), 300); // pick up the new files from disk
-    return { ok: true };
-  }
-
-  chrome.notifications?.onClicked.addListener(async (id) => {
+  chrome.notifications?.onClicked.addListener((id) => {
     if (id !== 'plus-update') return;
-    const r = await apply();
-    if (!r.ok) { const s = await getState(); chrome.tabs.create({ url: s.page || manifest.homepage_url }); }
+    chrome.notifications.clear(id);
+    chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') });
   });
 
   chrome.runtime.onMessage.addListener((msg, _sender, send) => {
@@ -209,19 +206,18 @@
     (async () => {
       switch (msg.plusUpdate) {
         case 'check': await check(); break;
-        case 'apply': return apply();
-        case 'setAuto': await chrome.storage.local.set({ [AUTO]: !!msg.value }); break;
+        case 'diskCheck': await reloadIfFilesChanged(); break;
+        case 'reloadNow': setTimeout(() => chrome.runtime.reload(), 100); break;
+        case 'snooze': await setState({ snoozed: Date.now() + 24 * 3600 * 1000 }); break;
         case 'dismissUpdated': await setState({ justUpdated: null }); break;
+        default:
       }
       const s = await getState();
-      const ping = await native({ action: 'ping' });
       return {
         ...s,
         current: manifest.version,
         available: newer(s.latest, manifest.version),
-        auto: await autoOn(),
-        helper: !!ping.ok,
-        helperMode: ping.mode,
+        snoozedNow: s.snoozed > Date.now(),
         extId: chrome.runtime.id,
         repo: manifest.homepage_url,
       };
@@ -229,10 +225,16 @@
     return true;
   });
 
-  chrome.runtime.onInstalled.addListener(() => {
+  chrome.runtime.onInstalled.addListener((d) => {
     createMenus();
     chrome.alarms.create(ALARM, { delayInMinutes: 1, periodInMinutes: 360 });
+    if (d.reason === 'update' && d.previousVersion && d.previousVersion !== manifest.version) {
+      setState({ justUpdated: { from: d.previousVersion, to: manifest.version } });
+    }
   });
   chrome.runtime.onStartup.addListener(() => { check(); });
-  chrome.alarms.onAlarm.addListener((a) => { if (a.name === ALARM) check(); });
+  chrome.alarms.onAlarm.addListener((a) => {
+    if (a.name === ALARM) check();
+    if (a.name === DISK_ALARM) reloadIfFilesChanged();
+  });
 })();
