@@ -1,5 +1,6 @@
 // Willhaben Plus — service worker (ES module)
 import Anthropic from './lib/anthropic-sdk.mjs';
+import './plus-bg.js';
 // Handles cross-origin fetches that would be blocked from the popup context.
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {

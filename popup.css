@@ -512,3 +512,5 @@ button { cursor: pointer; }
 
 /* ── Utilities ──────────────────────────────────────────────────────── */
 .hidden { display: none !important; }
+
+body { --plus-accent: var(--primary); }

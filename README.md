@@ -19,6 +19,10 @@ The UI is in German.
 - **Driving time:** car travel time to each listing, from your current location or a fixed
   start point. Calculated with OpenStreetMap routing (no live traffic). A click opens the route
   in Google Maps.
+- **Reverse image search:** right-click any photo and pick *Bild-Rückwärtssuche* → Google Lens,
+  Bing, Yandex, TinEye, or all at once. Works even where the photo sits under an overlay or link.
+- **Update check:** the extension checks this repo's latest GitHub release on browser start, every
+  6 hours and whenever you open the popup, and shows a banner when a newer version is out.
 
 ## Install
 
@@ -33,6 +37,21 @@ The UI is in German.
 ### From source
 
 Clone this repo and load the folder with **Load unpacked**. There is no build step.
+
+## Updates
+
+The popup shows your version and an **Update available** banner when a newer release exists.
+
+For **one-click and automatic updates**, double-click **`Auto-Update installieren.command`** in the
+extension folder once (if macOS blocks it: right-click → Open), then reload the extension in
+`chrome://extensions`. It registers a small helper (`updater/host.sh`) with Chrome, Brave, Edge,
+Arc, Vivaldi, Chromium and Opera. After that, new releases install themselves (toggle
+*Auto-Update* in the popup footer), or click **Jetzt aktualisieren** in the banner. The helper only
+downloads this repo's own release zip (or runs `git pull` in a git checkout), copies it over the
+extension folder and reloads the extension. Don't move the folder afterwards, or run the script
+again. To remove it: `"./Auto-Update installieren.command" --uninstall`.
+
+macOS only for now. On other systems, download the new zip and replace the folder by hand.
 
 ## Privacy
 
@@ -63,6 +82,9 @@ rules.
 | `popup.html`, `popup.js`, `popup.css` | Settings and grabber UI |
 | `content.js`, `drive.js`, `ui.js` | Page scripts (grabber, driving time, layout) |
 | `background.js`, `offscreen.*` | Service worker and helper page |
+| `reverse-image.js`, `plus-bg.js` | Reverse image search; update check and auto-update |
+| `update-banner.js` | Update banner and version footer in the popup |
+| `updater/host.sh`, `Auto-Update installieren.command` | Optional auto-update helper and its installer (macOS) |
 | `smart/` | Smart-filter panel, facet logic, category data |
 | `lib/anthropic-sdk.mjs` | Anthropic SDK (bundled) |
 | `willhaben-filter.user.js` | Older standalone userscript version |
